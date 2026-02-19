@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linux Commands Master Module</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e0a;
+    --bg2: #0d120d;
+    --panel: #111811;
+    --border: #1e2e1e;
+    --green: #00ff41;
+    --green2: #00cc33;
+    --green-dim: #004d18;
+    --purple: #b44dff;
+    --cyan: #00ffcc;
+    --yellow: #ffdd00;
+    --red: #ff3333;
+    --text: #c8ffc8;
+    --text-dim: #5a8a5a;
+    --glow: 0 0 10px #00ff4166, 0 0 30px #00ff4122;
+    --glow-s: 0 0 6px #00ff4199;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Scanline effect */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* CRT glow on edges */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    box-shadow: inset 0 0 80px rgba(0,0,0,0.7);
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* Header */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .dots { display: flex; gap: 8px; }
+  .dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+  }
+  .dot-r { background: #ff5f57; box-shadow: 0 0 6px #ff5f5788; }
+  .dot-y { background: #febc2e; box-shadow: 0 0 6px #febc2e88; }
+  .dot-g { background: #28c840; box-shadow: 0 0 6px #28c84088; }
+
+  .title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: var(--glow);
+    letter-spacing: 2px;
+  }
+
+  .prompt-bar {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .prompt-bar span { color: var(--green); }
+
+  /* Progress bar */
+  .progress-container {
+    padding: 16px 32px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .progress-label { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: var(--green-dim);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    box-shadow: var(--glow-s);
+    border-radius: 3px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+  .progress-count { font-size: 12px; color: var(--green); white-space: nowrap; }
+
+  /* Nav tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 0 32px;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 12px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+  .tab:hover { color: var(--green); }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); text-shadow: var(--glow-s); }
+
+  /* Main content */
+  .content { padding: 32px; max-width: 1200px; margin: 0 auto; }
+
+  /* Section titles */
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ==================== CHEATSHEET ==================== */
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+  }
+
+  .cmd-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cmd-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--green-dim);
+    transition: background 0.2s;
+  }
+  .cmd-card:hover { border-color: var(--green); background: #131f13; }
+  .cmd-card:hover::before { background: var(--green); box-shadow: var(--glow-s); }
+  .cmd-card.learned { border-color: var(--green-dim); }
+  .cmd-card.learned::before { background: var(--green2); }
+
+  .cmd-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--purple);
+    min-width: 60px;
+    text-shadow: 0 0 8px #b44dff66;
+  }
+  .cmd-info { flex: 1; }
+  .cmd-desc { font-size: 13px; color: var(--text); line-height: 1.5; }
+  .cmd-category {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+  .cmd-learned-badge {
+    font-size: 10px;
+    color: var(--green);
+    opacity: 0;
+    transition: opacity 0.2s;
+    align-self: center;
+  }
+  .cmd-card.learned .cmd-learned-badge { opacity: 1; }
+
+  /* Detail panel */
+  .cmd-detail {
+    background: var(--panel);
+    border: 1px solid var(--green-dim);
+    border-radius: 4px;
+    padding: 24px;
+    margin-bottom: 24px;
+    display: none;
+    animation: slideDown 0.2s ease;
+  }
+  .cmd-detail.show { display: block; }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .detail-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .detail-cmd {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 24px;
+    color: var(--green);
+    text-shadow: var(--glow);
+  }
+  .detail-desc { font-size: 14px; color: var(--text-dim); }
+  .detail-close {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 6px 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+  }
+  .detail-close:hover { border-color: var(--red); color: var(--red); }
+
+  .detail-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width: 600px) { .detail-sections { grid-template-columns: 1fr; } }
+
+  .detail-section h4 {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .syntax-box {
+    background: #050905;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--cyan);
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .syntax-box::before {
+    content: '$ ';
+    color: var(--green);
+  }
+
+  .flags-list { list-style: none; }
+  .flags-list li {
+    display: flex;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .flags-list li:last-child { border-bottom: none; }
+  .flag-key { color: var(--yellow); min-width: 60px; }
+  .flag-desc { color: var(--text-dim); }
+
+  .learn-btn {
+    margin-top: 16px;
+    background: var(--green-dim);
+    border: 1px solid var(--green2);
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 3px;
+    width: 100%;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .learn-btn:hover { background: #00ff4122; box-shadow: var(--glow); }
+  .learn-btn.done { color: var(--text-dim); border-color: var(--border); background: none; }
+
+  /* ==================== QUIZ ==================== */
+  .quiz-container { max-width: 700px; margin: 0 auto; }
+
+  .quiz-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 32px;
+    text-align: center;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .quiz-mode-badge {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    padding: 3px 10px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    opacity: 0.7;
+  }
+
+  .quiz-question {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .quiz-term {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    color: var(--green);
+    text-shadow: var(--glow);
+    margin-bottom: 8px;
+    letter-spacing: 3px;
+  }
+  .quiz-term.is-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--text);
+    text-shadow: none;
+    letter-spacing: 0;
+    font-weight: 400;
+  }
+  .quiz-score-line {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+
+  .quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .quiz-opt {
+    background: #050905;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 14px 16px;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.15s;
+    text-align: left;
+    line-height: 1.4;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+  .quiz-opt.correct { border-color: var(--green); color: var(--green); background: #00ff4111; box-shadow: var(--glow-s); }
+  .quiz-opt.wrong { border-color: var(--red); color: var(--red); background: #ff333311; }
+  .quiz-opt:disabled { cursor: default; }
+
+  .quiz-feedback {
+    min-height: 40px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .quiz-feedback.ok { color: var(--green); }
+  .quiz-feedback.err { color: var(--red); }
+
+  .quiz-next {
+    background: var(--green-dim);
+    border: 1px solid var(--green2);
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 12px 32px;
+    cursor: pointer;
+    border-radius: 3px;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    display: none;
+  }
+  .quiz-next.show { display: inline-block; }
+  .quiz-next:hover { box-shadow: var(--glow); }
+
+  .quiz-controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .ctrl-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 8px 16px;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .ctrl-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .ctrl-btn.active { border-color: var(--cyan); color: var(--cyan); }
+
+  /* Results */
+  .results-card {
+    background: var(--panel);
+    border: 1px solid var(--green);
+    border-radius: 4px;
+    padding: 40px;
+    text-align: center;
+    box-shadow: 0 0 40px #00ff4111;
+  }
+  .results-score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 64px;
+    color: var(--green);
+    text-shadow: var(--glow);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .results-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    margin-bottom: 32px;
+  }
+  .results-msg {
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 24px;
+  }
+  .restart-btn {
+    background: var(--green-dim);
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 12px 32px;
+    cursor: pointer;
+    border-radius: 3px;
+    letter-spacing: 2px;
+    transition: all 0.2s;
+  }
+  .restart-btn:hover { box-shadow: var(--glow); }
+
+  /* ==================== FLASHCARDS ==================== */
+  .flashcard-wrapper { max-width: 600px; margin: 0 auto; }
+
+  .flashcard-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .flashcard {
+    width: 100%;
+    height: 260px;
+    perspective: 1000px;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+  .flashcard-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+
+  .flashcard-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    text-align: center;
+  }
+  .flashcard-front {
+    background: var(--panel);
+    border: 1px solid var(--green);
+    box-shadow: 0 0 30px #00ff4111;
+  }
+  .flashcard-back {
+    background: #0a1a0a;
+    border: 1px solid var(--purple);
+    transform: rotateY(180deg);
+  }
+  .card-hint { font-size: 11px; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 20px; }
+  .card-main {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px;
+    color: var(--green);
+    text-shadow: var(--glow);
+    letter-spacing: 4px;
+  }
+  .card-main.back-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--text);
+    text-shadow: none;
+    letter-spacing: 0;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+  .card-sub { font-size: 12px; color: var(--text-dim); margin-top: 12px; }
+
+  .flashcard-nav {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+  }
+  .nav-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    width: 44px; height: 44px;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .nav-btn:hover { border-color: var(--green); color: var(--green); }
+  .nav-counter { font-size: 13px; color: var(--text-dim); min-width: 80px; text-align: center; }
+
+  /* ==================== TERMINAL ==================== */
+  .terminal-wrapper {
+    background: #050905;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .terminal-titlebar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .terminal-output {
+    padding: 20px;
+    min-height: 300px;
+    max-height: 400px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .t-line { margin-bottom: 2px; }
+  .t-prompt { color: var(--green); }
+  .t-cmd { color: var(--cyan); }
+  .t-out { color: var(--text-dim); }
+  .t-err { color: var(--red); }
+  .t-success { color: var(--green); }
+  .t-info { color: var(--yellow); }
+
+  .terminal-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .terminal-prompt-label { color: var(--green); font-size: 13px; white-space: nowrap; }
+  .terminal-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    caret-color: var(--green);
+  }
+
+  .challenge-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .challenge-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .challenge-item:hover { border-color: var(--cyan); }
+  .challenge-item.active { border-color: var(--yellow); }
+  .challenge-item.solved { border-color: var(--green); color: var(--text-dim); }
+  .ch-icon { font-size: 16px; }
+  .ch-text { flex: 1; line-height: 1.4; }
+  .ch-title { color: var(--text); }
+  .ch-hint { color: var(--text-dim); font-size: 11px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--green2); }
+
+  /* Hidden */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Blinking cursor */
+  @keyframes blink { 50% { opacity: 0; } }
+  .cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--green);
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+    margin-left: 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="dots">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+    </div>
+    <div class="title">LINUX MASTER</div>
+  </div>
+  <div class="prompt-label" style="font-size:12px;color:var(--text-dim)"><span style="color:var(--green)">user@terminal</span>:~$ <span class="cursor"></span></div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-container">
+  <div class="progress-label">MASTERY</div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-count" id="progressCount">0 / 25 learned</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('cheatsheet')">📋 Cheatsheet</button>
+  <button class="tab" onclick="switchTab('flashcards')">🃏 Flashcards</button>
+  <button class="tab" onclick="switchTab('quiz')">🧠 Quiz</button>
+  <button class="tab" onclick="switchTab('terminal')">💻 Terminal Lab</button>
+</div>
+
+<!-- ==================== CHEATSHEET ==================== -->
+<div id="page-cheatsheet" class="page active">
+  <div class="content">
+    <div class="section-title">COMMAND REFERENCE</div>
+    <div id="cmdDetail" class="cmd-detail"></div>
+    <div class="cmd-grid" id="cmdGrid"></div>
+  </div>
+</div>
+
+<!-- ==================== FLASHCARDS ==================== -->
+<div id="page-flashcards" class="page">
+  <div class="content">
+    <div class="section-title">FLASHCARD DRILL</div>
+    <div class="flashcard-wrapper">
+      <div class="flashcard-meta">
+        <span id="fcMode" style="color:var(--cyan)">CMD → DESCRIPTION</span>
+        <button class="ctrl-btn" onclick="toggleFCMode()">FLIP MODE</button>
+      </div>
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="flashcard-inner" id="fcInner">
+          <div class="flashcard-face flashcard-front">
+            <div class="card-hint">CLICK TO REVEAL</div>
+            <div class="card-main" id="fcFront"></div>
+            <div class="card-sub" id="fcFrontSub"></div>
+          </div>
+          <div class="flashcard-face flashcard-back">
+            <div class="card-hint">ANSWER</div>
+            <div class="card-main back-text" id="fcBack"></div>
+          </div>
+        </div>
+      </div>
+      <div class="flashcard-nav">
+        <button class="nav-btn" onclick="fcNav(-1)">←</button>
+        <div class="nav-counter" id="fcCounter">1 / 25</div>
+        <button class="nav-btn" onclick="fcNav(1)">→</button>
+      </div>
+      <div style="text-align:center;margin-top:16px;">
+        <button class="ctrl-btn" onclick="shuffleFC()" style="margin-right:8px;">SHUFFLE</button>
+        <button class="ctrl-btn" onclick="resetFC()">RESET</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== QUIZ ==================== -->
+<div id="page-quiz" class="page">
+  <div class="content">
+    <div class="section-title">KNOWLEDGE TEST</div>
+    <div class="quiz-container">
+      <div class="quiz-controls">
+        <button class="ctrl-btn active" id="qmode1" onclick="setQMode('cmd2desc')">CMD → DESC</button>
+        <button class="ctrl-btn" id="qmode2" onclick="setQMode('desc2cmd')">DESC → CMD</button>
+        <button class="ctrl-btn" onclick="startQuiz()">RESTART</button>
+      </div>
+      <div id="quizArea"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TERMINAL ==================== -->
+<div id="page-terminal" class="page">
+  <div class="content">
+    <div class="section-title">TERMINAL LAB</div>
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:20px;">Practice commands in a simulated terminal. Select a challenge or type <span style="color:var(--cyan)">help</span> to begin.</p>
+
+    <ul class="challenge-list" id="challengeList"></ul>
+
+    <div class="terminal-wrapper">
+      <div class="terminal-titlebar">
+        <div class="dots">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        </div>
+        <div style="font-size:12px;color:var(--text-dim);margin-left:8px;">bash — 80×24</div>
+      </div>
+      <div class="terminal-output" id="termOutput"></div>
+      <div class="terminal-input-row">
+        <div class="terminal-prompt-label">user@linux:~$</div>
+        <input class="terminal-input" id="termInput" type="text" placeholder="type a command..." autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const commands = [
+  { cmd: 'ls',    desc: 'List directory contents',                  cat: 'FILE NAVIGATION',
+    syntax: ['ls', 'ls -l', 'ls -la', 'ls /path/to/dir'],
+    flags: [{f:'-l', d:'Long format (permissions, owner, size)'},{f:'-a', d:'Show hidden files'},{f:'-h', d:'Human-readable file sizes'},{f:'-r', d:'Reverse order'},{f:'-t', d:'Sort by modification time'}]
+  },
+  { cmd: 'cd',    desc: 'Change the current directory',             cat: 'FILE NAVIGATION',
+    syntax: ['cd /path/to/dir', 'cd ..', 'cd ~', 'cd -'],
+    flags: [{f:'~', d:'Go to home directory'},{f:'..', d:'Go up one directory'},{f:'-', d:'Go to previous directory'}]
+  },
+  { cmd: 'pwd',   desc: 'Print working directory path',             cat: 'FILE NAVIGATION',
+    syntax: ['pwd'],
+    flags: [{f:'-L', d:'Print logical path (default)'},{f:'-P', d:'Print physical path (resolves symlinks)'}]
+  },
+  { cmd: 'mkdir', desc: 'Create a new directory',                   cat: 'FILE MANAGEMENT',
+    syntax: ['mkdir dirname', 'mkdir -p parent/child/dir', 'mkdir dir1 dir2'],
+    flags: [{f:'-p', d:'Create parent directories as needed'},{f:'-v', d:'Verbose, print each created dir'},{f:'-m', d:'Set permissions (e.g. -m 755)'}]
+  },
+  { cmd: 'rmdir', desc: 'Remove an empty directory',                cat: 'FILE MANAGEMENT',
+    syntax: ['rmdir dirname', 'rmdir -p parent/child'],
+    flags: [{f:'-p', d:'Remove directory and empty parents'},{f:'--ignore-fail-on-non-empty', d:'Ignore error if not empty'}]
+  },
+  { cmd: 'rm',    desc: 'Remove files or directories',              cat: 'FILE MANAGEMENT',
+    syntax: ['rm file', 'rm -r dir/', 'rm -rf dir/', 'rm *.log'],
+    flags: [{f:'-r', d:'Recursively remove directories'},{f:'-f', d:'Force remove without confirmation'},{f:'-i', d:'Interactive, prompt before each removal'},{f:'-v', d:'Verbose output'}]
+  },
+  { cmd: 'cp',    desc: 'Copy files or directories',                cat: 'FILE MANAGEMENT',
+    syntax: ['cp src dest', 'cp -r srcdir/ destdir/', 'cp file1 file2 /dest/'],
+    flags: [{f:'-r', d:'Recursive copy (for directories)'},{f:'-p', d:'Preserve timestamps and permissions'},{f:'-i', d:'Prompt before overwrite'},{f:'-v', d:'Verbose output'}]
+  },
+  { cmd: 'mv',    desc: 'Move or rename files/directories',         cat: 'FILE MANAGEMENT',
+    syntax: ['mv old new', 'mv file /new/path/', 'mv *.txt /dest/'],
+    flags: [{f:'-i', d:'Prompt before overwrite'},{f:'-f', d:'Force overwrite without prompt'},{f:'-v', d:'Verbose output'},{f:'-n', d:'Do not overwrite existing files'}]
+  },
+  { cmd: 'touch', desc: 'Create an empty file',                     cat: 'FILE MANAGEMENT',
+    syntax: ['touch newfile.txt', 'touch file1 file2', 'touch -t 202401010000 file'],
+    flags: [{f:'-a', d:'Change access time only'},{f:'-m', d:'Change modification time only'},{f:'-t', d:'Set specific timestamp'},{f:'-c', d:'Do not create file if not exists'}]
+  },
+  { cmd: 'head',  desc: 'Displays the first few lines of a file',   cat: 'FILE VIEWING',
+    syntax: ['head file', 'head -n 20 file', 'head -c 100 file'],
+    flags: [{f:'-n N', d:'Show first N lines (default 10)'},{f:'-c N', d:'Show first N bytes'},{f:'-q', d:'Quiet, do not show file headers'}]
+  },
+  { cmd: 'tail',  desc: 'Displays the last few lines of a file',    cat: 'FILE VIEWING',
+    syntax: ['tail file', 'tail -n 20 file', 'tail -f logfile'],
+    flags: [{f:'-n N', d:'Show last N lines (default 10)'},{f:'-f', d:'Follow file in real-time'},{f:'-c N', d:'Show last N bytes'}]
+  },
+  { cmd: 'cat',   desc: 'Create, view, and concatenate files',      cat: 'FILE VIEWING',
+    syntax: ['cat file', 'cat file1 file2 > merged', 'cat -n file'],
+    flags: [{f:'-n', d:'Number all output lines'},{f:'-b', d:'Number non-empty lines'},{f:'-s', d:'Squeeze multiple blank lines'},{f:'-A', d:'Show special characters'}]
+  },
+  { cmd: 'echo',  desc: 'Display a line of text',                   cat: 'TEXT OUTPUT',
+    syntax: ['echo "Hello World"', 'echo $VAR', 'echo -e "line1\\nline2"'],
+    flags: [{f:'-e', d:'Enable escape sequences (\\n, \\t)'},{f:'-n', d:'Do not output trailing newline'},{f:'-E', d:'Disable escape sequences (default)'}]
+  },
+  { cmd: 'grep',  desc: 'Search for a string within an output',     cat: 'SEARCH',
+    syntax: ['grep "pattern" file', 'grep -r "text" dir/', 'ps aux | grep nginx'],
+    flags: [{f:'-i', d:'Case-insensitive search'},{f:'-r', d:'Recursive search'},{f:'-n', d:'Show line numbers'},{f:'-v', d:'Invert match (exclude)'},{f:'-c', d:'Count matching lines'}]
+  },
+  { cmd: 'find',  desc: 'Search for files in a directory hierarchy',cat: 'SEARCH',
+    syntax: ['find / -name "file.txt"', 'find . -type f', 'find . -name "*.log" -delete'],
+    flags: [{f:'-name', d:'Search by filename'},{f:'-type', d:'f=file, d=directory'},{f:'-size', d:'Search by size (+100M, -1k)'},{f:'-mtime', d:'Modified N days ago'},{f:'-delete', d:'Delete found files'}]
+  },
+  { cmd: 'diff',  desc: 'Find the difference between two files',    cat: 'COMPARISON',
+    syntax: ['diff file1 file2', 'diff -u file1 file2', 'diff -r dir1 dir2'],
+    flags: [{f:'-u', d:'Unified format (easier to read)'},{f:'-r', d:'Recursive directory compare'},{f:'-i', d:'Ignore case differences'},{f:'-w', d:'Ignore whitespace'}]
+  },
+  { cmd: 'tar',   desc: 'Extract and compress files',               cat: 'ARCHIVING',
+    syntax: ['tar -czf archive.tar.gz dir/', 'tar -xzf archive.tar.gz', 'tar -tf archive.tar'],
+    flags: [{f:'-c', d:'Create archive'},{f:'-x', d:'Extract archive'},{f:'-z', d:'Use gzip compression'},{f:'-f', d:'Specify archive filename'},{f:'-v', d:'Verbose output'},{f:'-t', d:'List archive contents'}]
+  },
+  { cmd: 'zip',   desc: 'Zip files',                                cat: 'ARCHIVING',
+    syntax: ['zip archive.zip file', 'zip -r archive.zip dir/', 'zip -e archive.zip file'],
+    flags: [{f:'-r', d:'Recursive (include directories)'},{f:'-e', d:'Encrypt with password'},{f:'-9', d:'Maximum compression'},{f:'-v', d:'Verbose output'}]
+  },
+  { cmd: 'unzip', desc: 'Unzip files',                              cat: 'ARCHIVING',
+    syntax: ['unzip archive.zip', 'unzip archive.zip -d /dest/', 'unzip -l archive.zip'],
+    flags: [{f:'-d', d:'Extract to specified directory'},{f:'-l', d:'List archive contents'},{f:'-o', d:'Overwrite without prompting'},{f:'-n', d:'Never overwrite existing files'}]
+  },
+  { cmd: 'chmod', desc: 'Change file permissions',                  cat: 'PERMISSIONS',
+    syntax: ['chmod 755 file', 'chmod +x script.sh', 'chmod -R 644 dir/'],
+    flags: [{f:'+x', d:'Add execute permission'},{f:'-w', d:'Remove write permission'},{f:'755', d:'rwxr-xr-x (owner full, others read+exec)'},{f:'-R', d:'Recursive'}]
+  },
+  { cmd: 'chown', desc: 'Change file ownership',                    cat: 'PERMISSIONS',
+    syntax: ['chown user file', 'chown user:group file', 'chown -R user dir/'],
+    flags: [{f:'user:group', d:'Change owner and group'},{f:'-R', d:'Recursive'},{f:'--reference', d:'Copy ownership from reference file'}]
+  },
+  { cmd: 'ps',    desc: 'Display current processes',                cat: 'PROCESS MANAGEMENT',
+    syntax: ['ps', 'ps aux', 'ps aux | grep nginx'],
+    flags: [{f:'aux', d:'All processes with detailed info'},{f:'-e', d:'Show all processes'},{f:'-f', d:'Full-format listing'},{f:'--sort', d:'Sort by field (e.g. --sort=-%mem)'}]
+  },
+  { cmd: 'kill',  desc: 'Terminate a process by PID',               cat: 'PROCESS MANAGEMENT',
+    syntax: ['kill PID', 'kill -9 PID', 'kill -SIGTERM PID'],
+    flags: [{f:'-9', d:'SIGKILL — force terminate immediately'},{f:'-15', d:'SIGTERM — graceful terminate (default)'},{f:'-l', d:'List all available signals'}]
+  },
+  { cmd: 'top',   desc: 'Display active processes in real-time',    cat: 'PROCESS MANAGEMENT',
+    syntax: ['top', 'top -u username', 'top -n 1'],
+    flags: [{f:'q', d:'Quit top'},{f:'k', d:'Kill a process'},{f:'M', d:'Sort by memory'},{f:'P', d:'Sort by CPU'},{f:'-n N', d:'Refresh N times then quit'}]
+  },
+  { cmd: 'sudo',  desc: 'Execute command with superuser privileges', cat: 'ADMINISTRATION',
+    syntax: ['sudo command', 'sudo -u user command', 'sudo su'],
+    flags: [{f:'-u user', d:'Run as specified user'},{f:'-i', d:'Login shell as root'},{f:'-k', d:'Reset timestamp (re-prompt password)'},{f:'su', d:'Switch to root user'}]
+  },
+];
+
+// State
+let learned = JSON.parse(localStorage.getItem('linux-learned') || '[]');
+let fcIndex = 0;
+let fcFlipped = false;
+let fcMode = 'cmd2desc'; // cmd2desc or desc2cmd
+let fcShuffled = [...commands];
+let qMode = 'cmd2desc';
+let qScore = 0;
+let qTotal = 0;
+let qIndex = 0;
+let qAnswered = false;
+let qShuffled = [];
+let activeChallenge = null;
+let solvedChallenges = [];
+
+function saveState() {
+  localStorage.setItem('linux-learned', JSON.stringify(learned));
+}
+
+// ==================== TABS ====================
+function switchTab(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'quiz') startQuiz();
+  if (id === 'flashcards') updateFC();
+  if (id === 'terminal') initTerminal();
+}
+
+// ==================== PROGRESS ====================
+function updateProgress() {
+  const pct = (learned.length / 25) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = `${learned.length} / 25 learned`;
+}
+
+// ==================== CHEATSHEET ====================
+function buildCheatsheet() {
+  const grid = document.getElementById('cmdGrid');
+  grid.innerHTML = '';
+  commands.forEach((c, i) => {
+    const card = document.createElement('div');
+    card.className = 'cmd-card' + (learned.includes(c.cmd) ? ' learned' : '');
+    card.id = 'card-' + c.cmd;
+    card.innerHTML = `
+      <div class="cmd-name">${c.cmd}</div>
+      <div class="cmd-info">
+        <div class="cmd-desc">${c.desc}</div>
+        <div class="cmd-category">${c.cat}</div>
+      </div>
+      <div class="cmd-learned-badge">✓</div>
+    `;
+    card.onclick = () => showDetail(c);
+    grid.appendChild(card);
+  });
+}
+
+function showDetail(c) {
+  const panel = document.getElementById('cmdDetail');
+  const isLearned = learned.includes(c.cmd);
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-cmd">${c.cmd}</div>
+      <div class="detail-desc">${c.desc}</div>
+      <button class="detail-close" onclick="closeDetail()">✕ CLOSE</button>
+    </div>
+    <div class="detail-sections">
+      <div class="detail-section">
+        <h4>USAGE EXAMPLES</h4>
+        ${c.syntax.map(s => `<div class="syntax-box">${s}</div>`).join('')}
+      </div>
+      <div class="detail-section">
+        <h4>OPTIONS & FLAGS</h4>
+        <ul class="flags-list">
+          ${c.flags.map(f => `<li><span class="flag-key">${f.f}</span><span class="flag-desc">${f.d}</span></li>`).join('')}
+        </ul>
+      </div>
+    </div>
+    <button class="learn-btn ${isLearned ? 'done' : ''}" onclick="toggleLearned('${c.cmd}')">
+      ${isLearned ? '✓ MARKED AS LEARNED' : '◉ MARK AS LEARNED'}
+    </button>
+  `;
+  panel.classList.add('show');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeDetail() {
+  document.getElementById('cmdDetail').classList.remove('show');
+}
+
+function toggleLearned(cmd) {
+  if (learned.includes(cmd)) {
+    learned = learned.filter(x => x !== cmd);
+  } else {
+    learned.push(cmd);
+  }
+  saveState();
+  updateProgress();
+  buildCheatsheet();
+  const c = commands.find(x => x.cmd === cmd);
+  if (c) showDetail(c);
+}
+
+// ==================== FLASHCARDS ====================
+function updateFC() {
+  const c = fcShuffled[fcIndex];
+  const fc = document.getElementById('flashcard');
+  fc.classList.remove('flipped');
+  fcFlipped = false;
+  setTimeout(() => {
+    if (fcMode === 'cmd2desc') {
+      document.getElementById('fcFront').textContent = c.cmd;
+      document.getElementById('fcFront').className = 'card-main';
+      document.getElementById('fcFrontSub').textContent = c.cat;
+      document.getElementById('fcBack').textContent = c.desc;
+    } else {
+      document.getElementById('fcFront').textContent = c.desc;
+      document.getElementById('fcFront').className = 'card-main back-text';
+      document.getElementById('fcFrontSub').textContent = c.cat;
+      document.getElementById('fcBack').textContent = c.cmd;
+    }
+    document.getElementById('fcCounter').textContent = `${fcIndex + 1} / ${fcShuffled.length}`;
+    document.getElementById('fcMode').textContent = fcMode === 'cmd2desc' ? 'CMD → DESCRIPTION' : 'DESCRIPTION → CMD';
+  }, 250);
+}
+
+function flipCard() {
+  const fc = document.getElementById('flashcard');
+  fcFlipped = !fcFlipped;
+  fc.classList.toggle('flipped');
+}
+
+function fcNav(dir) {
+  fcIndex = (fcIndex + dir + fcShuffled.length) % fcShuffled.length;
+  updateFC();
+}
+
+function toggleFCMode() {
+  fcMode = fcMode === 'cmd2desc' ? 'desc2cmd' : 'cmd2desc';
+  updateFC();
+}
+
+function shuffleFC() {
+  for (let i = fcShuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [fcShuffled[i], fcShuffled[j]] = [fcShuffled[j], fcShuffled[i]];
+  }
+  fcIndex = 0;
+  updateFC();
+}
+
+function resetFC() {
+  fcShuffled = [...commands];
+  fcIndex = 0;
+  fcMode = 'cmd2desc';
+  updateFC();
+}
+
+// ==================== QUIZ ====================
+function setQMode(mode) {
+  qMode = mode;
+  document.getElementById('qmode1').classList.toggle('active', mode === 'cmd2desc');
+  document.getElementById('qmode2').classList.toggle('active', mode === 'desc2cmd');
+  startQuiz();
+}
+
+function startQuiz() {
+  qScore = 0;
+  qTotal = 0;
+  qIndex = 0;
+  qShuffled = shuffle([...commands]);
+  showQuestion();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function showQuestion() {
+  if (qIndex >= qShuffled.length) {
+    showResults();
+    return;
+  }
+  const c = qShuffled[qIndex];
+  qAnswered = false;
+
+  // Get 3 wrong options
+  const others = shuffle(commands.filter(x => x.cmd !== c.cmd)).slice(0, 3);
+  const allOpts = shuffle([c, ...others]);
+
+  const modeLabel = qMode === 'cmd2desc' ? 'CMD → DESCRIPTION' : 'DESC → CMD';
+  const question = qMode === 'cmd2desc'
+    ? `<div class="quiz-question">What does this command do?</div><div class="quiz-term">${c.cmd}</div>`
+    : `<div class="quiz-question">Which command does this?</div><div class="quiz-term is-desc">${c.desc}</div>`;
+
+  const optHTML = allOpts.map(o => {
+    const label = qMode === 'cmd2desc' ? o.desc : o.cmd;
+    return `<button class="quiz-opt" onclick="checkAnswer('${o.cmd}', '${c.cmd}', this)">${label}</button>`;
+  }).join('');
+
+  document.getElementById('quizArea').innerHTML = `
+    <div class="quiz-card">
+      <div class="quiz-mode-badge">${modeLabel}</div>
+      ${question}
+      <div class="quiz-score-line">Question ${qIndex+1}/${qShuffled.length} &nbsp;|&nbsp; Score: ${qScore}/${qTotal}</div>
+      <div class="quiz-options">${optHTML}</div>
+      <div class="quiz-feedback" id="qfeedback"></div>
+      <button class="quiz-next" id="qnext" onclick="nextQuestion()">NEXT →</button>
+    </div>
+  `;
+}
+
+function checkAnswer(selected, correct, btn) {
+  if (qAnswered) return;
+  qAnswered = true;
+  qTotal++;
+
+  const opts = document.querySelectorAll('.quiz-opt');
+  opts.forEach(o => { o.disabled = true; });
+
+  const fb = document.getElementById('qfeedback');
+  const c = commands.find(x => x.cmd === correct);
+
+  if (selected === correct) {
+    btn.classList.add('correct');
+    fb.textContent = '✓ Correct!';
+    fb.className = 'quiz-feedback ok';
+    qScore++;
+    if (!learned.includes(correct)) {
+      learned.push(correct);
+      saveState();
+      updateProgress();
+    }
+  } else {
+    btn.classList.add('wrong');
+    // highlight correct
+    opts.forEach(o => {
+      const val = qMode === 'cmd2desc' ? o.textContent : o.textContent;
+      if ((qMode === 'cmd2desc' && o.textContent === c.desc) || (qMode !== 'cmd2desc' && o.textContent === c.cmd)) {
+        o.classList.add('correct');
+      }
+    });
+    fb.textContent = `✗ Correct: ${qMode === 'cmd2desc' ? c.desc : c.cmd}`;
+    fb.className = 'quiz-feedback err';
+  }
+  document.getElementById('qnext').classList.add('show');
+}
+
+function nextQuestion() {
+  qIndex++;
+  showQuestion();
+}
+
+function showResults() {
+  const pct = Math.round((qScore / qShuffled.length) * 100);
+  const msg = pct >= 90 ? '🏆 Linux Master!' : pct >= 70 ? '⚡ Great progress!' : pct >= 50 ? '💪 Keep practicing!' : '📚 Review the cheatsheet!';
+  document.getElementById('quizArea').innerHTML = `
+    <div class="results-card">
+      <div class="results-score">${pct}%</div>
+      <div class="results-label">FINAL SCORE: ${qScore} / ${qShuffled.length}</div>
+      <div class="results-msg">${msg}</div>
+      <button class="restart-btn" onclick="startQuiz()">▶ RETRY QUIZ</button>
+    </div>
+  `;
+}
+
+// ==================== TERMINAL ====================
+const challenges = [
+  { icon: '📁', title: 'List files', hint: 'List all files including hidden', answer: ['ls -la', 'ls -al', 'ls -a -l'], cmd: 'ls' },
+  { icon: '📂', title: 'Make a directory', hint: 'Create dir called "projects"', answer: ['mkdir projects'], cmd: 'mkdir' },
+  { icon: '📄', title: 'Create a file', hint: 'Create file called "notes.txt"', answer: ['touch notes.txt'], cmd: 'touch' },
+  { icon: '👁', title: 'View file contents', hint: 'View contents of "notes.txt"', answer: ['cat notes.txt'], cmd: 'cat' },
+  { icon: '🔍', title: 'Find a pattern', hint: 'Search for "error" in file.log', answer: ['grep error file.log', 'grep "error" file.log'], cmd: 'grep' },
+  { icon: '📦', title: 'Archive a folder', hint: 'Create archive: files.tar.gz from dir/', answer: ['tar -czf files.tar.gz dir/', 'tar -czvf files.tar.gz dir/'], cmd: 'tar' },
+  { icon: '🔐', title: 'Make executable', hint: 'Make script.sh executable', answer: ['chmod +x script.sh', 'chmod 755 script.sh'], cmd: 'chmod' },
+  { icon: '💻', title: 'Show processes', hint: 'Show all running processes', answer: ['ps aux', 'ps -aux', 'ps -e'], cmd: 'ps' },
+];
+
+let termHistory = [];
+let histIdx = -1;
+let vfs = { pwd: '/home/user', files: { 'home/user': ['notes.txt', 'script.sh', 'file.log', 'dir'] }, env: {} };
+
+function initTerminal() {
+  // Build challenge list
+  const cl = document.getElementById('challengeList');
+  cl.innerHTML = '';
+  challenges.forEach((ch, i) => {
+    const li = document.createElement('li');
+    li.className = 'challenge-item' + (solvedChallenges.includes(i) ? ' solved' : '');
+    li.id = 'ch-' + i;
+    li.innerHTML = `<span class="ch-icon">${ch.icon}</span><div class="ch-text"><div class="ch-title">${ch.title}</div><div class="ch-hint">${ch.hint}</div></div>${solvedChallenges.includes(i) ? '<span style="color:var(--green)">✓</span>' : ''}`;
+    li.onclick = () => selectChallenge(i);
+    cl.appendChild(li);
+  });
+
+  const out = document.getElementById('termOutput');
+  if (out.innerHTML === '') {
+    addOutput('t-info', '██████████████████████████████████');
+    addOutput('t-success', '  LINUX TERMINAL LAB — SIMULATOR');
+    addOutput('t-info', '██████████████████████████████████');
+    addOutput('t-out', 'Type "help" for available commands.');
+    addOutput('t-out', 'Click a challenge above to start!');
+    addOutput('', '');
+  }
+
+  const input = document.getElementById('termInput');
+  input.onkeydown = handleTermKey;
+  input.focus();
+}
+
+function selectChallenge(i) {
+  activeChallenge = i;
+  document.querySelectorAll('.challenge-item').forEach((el, idx) => {
+    el.classList.toggle('active', idx === i);
+  });
+  const ch = challenges[i];
+  addOutput('', '');
+  addOutput('t-info', '══════════════════════════════════');
+  addOutput('t-success', `  CHALLENGE: ${ch.title}`);
+  addOutput('t-out', `  Task: ${ch.hint}`);
+  addOutput('t-info', '══════════════════════════════════');
+}
+
+function addOutput(cls, text) {
+  const out = document.getElementById('termOutput');
+  const line = document.createElement('div');
+  line.className = 't-line ' + cls;
+  line.textContent = text;
+  out.appendChild(line);
+  out.scrollTop = out.scrollHeight;
+}
+
+function handleTermKey(e) {
+  const input = document.getElementById('termInput');
+  if (e.key === 'Enter') {
+    const val = input.value.trim();
+    if (!val) return;
+    termHistory.unshift(val);
+    histIdx = -1;
+    addOutput('', '');
+    addOutput('', `\u001b user@linux:~$ ${val}`);
+    const line = document.querySelector('.t-line:last-child');
+    if (line) { line.innerHTML = `<span class="t-prompt">user@linux:~$</span> <span class="t-cmd">${val}</span>`; }
+    processCmd(val);
+    input.value = '';
+  } else if (e.key === 'ArrowUp') {
+    histIdx = Math.min(histIdx + 1, termHistory.length - 1);
+    input.value = termHistory[histIdx] || '';
+    e.preventDefault();
+  } else if (e.key === 'ArrowDown') {
+    histIdx = Math.max(histIdx - 1, -1);
+    input.value = histIdx >= 0 ? termHistory[histIdx] : '';
+    e.preventDefault();
+  }
+}
+
+function processCmd(raw) {
+  const parts = raw.trim().split(/\s+/);
+  const cmd = parts[0];
+  const args = parts.slice(1);
+
+  // Check challenge
+  if (activeChallenge !== null && !solvedChallenges.includes(activeChallenge)) {
+    const ch = challenges[activeChallenge];
+    const normalized = raw.trim().replace(/\s+/g,' ');
+    if (ch.answer.some(a => normalized === a || normalized.startsWith(a.split(' ')[0]) && ch.cmd === cmd)) {
+      // More lenient check
+      if (ch.answer.some(a => normalized === a)) {
+        setTimeout(() => {
+          addOutput('t-success', '');
+          addOutput('t-success', '  ✓ CHALLENGE COMPLETE!');
+          addOutput('t-success', `  You used "${raw}" correctly.`);
+          solvedChallenges.push(activeChallenge);
+          document.getElementById('ch-' + activeChallenge).classList.add('solved');
+          document.getElementById('ch-' + activeChallenge).innerHTML += ' <span style="color:var(--green)">✓</span>';
+          activeChallenge = null;
+          if (!learned.includes(ch.cmd)) { learned.push(ch.cmd); saveState(); updateProgress(); }
+        }, 200);
+      }
+    }
+  }
+
+  switch(cmd) {
+    case 'help':
+      addOutput('t-info', 'Available simulated commands:');
+      addOutput('t-out', '  ls, cd, pwd, mkdir, touch, cat, echo, grep, find, clear, help');
+      addOutput('t-out', '  ps, chmod, rm, cp, mv, head, tail, whoami, date');
+      break;
+    case 'ls':
+      const flags = args.join('');
+      const files = ['notes.txt', 'script.sh', 'file.log', 'dir/'];
+      if (flags.includes('l')) {
+        addOutput('t-out', 'total 20');
+        addOutput('t-out', '-rw-r--r-- 1 user user  128 Jan 15 09:23 notes.txt');
+        addOutput('t-out', '-rwxr-xr-x 1 user user  512 Jan 15 09:24 script.sh');
+        addOutput('t-out', '-rw-r--r-- 1 user user 4096 Jan 15 08:00 file.log');
+        addOutput('t-out', 'drwxr-xr-x 2 user user 4096 Jan 15 09:25 dir/');
+        if (flags.includes('a')) {
+          addOutput('t-out', '-rw-r--r-- 1 user user   42 Jan 01 00:00 .bashrc');
+          addOutput('t-out', '-rw------- 1 user user  256 Jan 01 00:00 .ssh');
+        }
+      } else {
+        let out = files.join('  ');
+        if (flags.includes('a')) out = '.bashrc  .ssh  ' + out;
+        addOutput('t-out', out);
+      }
+      break;
+    case 'pwd':
+      addOutput('t-out', '/home/user');
+      break;
+    case 'cd':
+      addOutput('t-out', '');
+      break;
+    case 'mkdir':
+      if (!args[0]) { addOutput('t-err', 'mkdir: missing operand'); break; }
+      addOutput('t-success', `Directory '${args[0]}' created.`);
+      break;
+    case 'touch':
+      if (!args[0]) { addOutput('t-err', 'touch: missing file operand'); break; }
+      addOutput('t-success', `File '${args[0]}' created.`);
+      break;
+    case 'cat':
+      if (!args[0]) { addOutput('t-err', 'cat: missing file operand'); break; }
+      if (args[0] === 'notes.txt') {
+        addOutput('t-out', 'These are my Linux notes.');
+        addOutput('t-out', 'Remember to practice every day!');
+      } else if (args[0] === 'file.log') {
+        addOutput('t-out', '[2024-01-15 08:00:01] INFO: System started');
+        addOutput('t-out', '[2024-01-15 08:00:05] INFO: Service running');
+        addOutput('t-out', '[2024-01-15 08:01:23] ERROR: Connection refused');
+        addOutput('t-out', '[2024-01-15 08:02:00] INFO: Reconnecting...');
+      } else {
+        addOutput('t-err', `cat: ${args[0]}: No such file or directory`);
+      }
+      break;
+    case 'echo':
+      addOutput('t-out', args.join(' ').replace(/^["']|["']$/g, ''));
+      break;
+    case 'grep':
+      if (args.length < 2) { addOutput('t-err', 'grep: missing argument'); break; }
+      const pattern = args[0].replace(/"/g,'');
+      if (args[1] === 'file.log' && pattern === 'error') {
+        addOutput('t-out', '[2024-01-15 08:01:23] ERROR: Connection refused');
+      } else if (args[1] === 'file.log') {
+        addOutput('t-out', `[simulated] Searching for "${pattern}" in ${args[1]}...`);
+        addOutput('t-out', `1 match found.`);
+      } else {
+        addOutput('t-err', `grep: ${args[1]}: No such file or directory`);
+      }
+      break;
+    case 'find':
+      addOutput('t-out', './notes.txt');
+      addOutput('t-out', './script.sh');
+      addOutput('t-out', './file.log');
+      addOutput('t-out', './dir');
+      break;
+    case 'ps':
+      addOutput('t-out', '  PID TTY          TIME CMD');
+      addOutput('t-out', ' 1234 pts/0    00:00:01 bash');
+      addOutput('t-out', ' 5678 pts/0    00:00:00 ps');
+      if (args.includes('aux') || args.join('').includes('a')) {
+        addOutput('t-out', ' 1000 ?        00:05:23 systemd');
+        addOutput('t-out', ' 1001 ?        00:00:12 sshd');
+        addOutput('t-out', ' 2345 ?        00:01:04 nginx');
+      }
+      break;
+    case 'chmod':
+      if (args.length < 2) { addOutput('t-err', 'chmod: missing operand'); break; }
+      addOutput('t-success', `Permissions changed for '${args[1]}'.`);
+      break;
+    case 'rm':
+      if (!args.filter(a=>!a.startsWith('-'))[0]) { addOutput('t-err', 'rm: missing operand'); break; }
+      const target = args.filter(a=>!a.startsWith('-'))[0];
+      addOutput('t-success', `'${target}' removed.`);
+      break;
+    case 'cp':
+      if (args.filter(a=>!a.startsWith('-')).length < 2) { addOutput('t-err', 'cp: missing destination'); break; }
+      addOutput('t-success', `Copied successfully.`);
+      break;
+    case 'mv':
+      if (args.filter(a=>!a.startsWith('-')).length < 2) { addOutput('t-err', 'mv: missing destination'); break; }
+      addOutput('t-success', `Moved/renamed successfully.`);
+      break;
+    case 'head':
+      addOutput('t-out', '[2024-01-15 08:00:01] INFO: System started');
+      addOutput('t-out', '[2024-01-15 08:00:05] INFO: Service running');
+      addOutput('t-out', '[2024-01-15 08:01:23] ERROR: Connection refused');
+      break;
+    case 'tail':
+      addOutput('t-out', '[2024-01-15 08:01:23] ERROR: Connection refused');
+      addOutput('t-out', '[2024-01-15 08:02:00] INFO: Reconnecting...');
+      addOutput('t-out', '[2024-01-15 08:02:05] INFO: Connected.');
+      break;
+    case 'whoami':
+      addOutput('t-out', 'user');
+      break;
+    case 'date':
+      addOutput('t-out', new Date().toString());
+      break;
+    case 'clear':
+      document.getElementById('termOutput').innerHTML = '';
+      break;
+    case 'sudo':
+      addOutput('t-out', '[sudo] password for user: ');
+      setTimeout(() => addOutput('t-success', 'Command executed with superuser privileges.'), 500);
+      break;
+    case 'tar':
+      if (args.includes('-czf') || args.includes('-czvf')) {
+        addOutput('t-success', `Archive created: ${args.filter(a=>!a.startsWith('-'))[0]}`);
+      } else if (args.includes('-xzf') || args.includes('-xvzf')) {
+        addOutput('t-success', 'Archive extracted successfully.');
+      } else {
+        addOutput('t-out', '[simulated] tar: use -czf to create, -xzf to extract');
+      }
+      break;
+    case 'zip':
+      addOutput('t-success', `Archive: ${args.filter(a=>!a.startsWith('-'))[0] || 'archive.zip'}`);
+      addOutput('t-out', '  adding: file (deflated 60%)');
+      break;
+    case 'unzip':
+      addOutput('t-success', 'Archive extracted successfully.');
+      break;
+    case 'kill':
+      if (!args.filter(a=>!a.startsWith('-'))[0]) { addOutput('t-err', 'kill: missing PID'); break; }
+      addOutput('t-success', `Process ${args.filter(a=>!a.startsWith('-'))[0]} terminated.`);
+      break;
+    case 'top':
+      addOutput('t-out', 'top - 09:30:00 up 5 days, 3:22,  1 user,  load average: 0.08, 0.03');
+      addOutput('t-out', 'Tasks:  98 total,   1 running,  97 sleeping');
+      addOutput('t-out', '%Cpu(s):  2.3 us,  0.5 sy,  97.2 id');
+      addOutput('t-out', 'PID   USER   %CPU  %MEM  COMMAND');
+      addOutput('t-out', '1234  user    0.5   1.2  bash');
+      addOutput('t-out', '(press q to quit — simulated)');
+      break;
+    case 'diff':
+      addOutput('t-out', '< old line here');
+      addOutput('t-out', '---');
+      addOutput('t-out', '> new line here');
+      break;
+    case 'chown':
+      addOutput('t-success', `Ownership changed for '${args.filter(a=>!a.startsWith('-'))[1] || 'file'}'.`);
+      break;
+    default:
+      addOutput('t-err', `bash: ${cmd}: command not found`);
+      addOutput('t-out', `Type "help" to see available commands.`);
+  }
+}
+
+// ==================== INIT ====================
+buildCheatsheet();
+updateProgress();
+updateFC();
+startQuiz();
+</script>
+</body>
+</html>
